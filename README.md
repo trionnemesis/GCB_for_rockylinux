@@ -346,11 +346,17 @@ sudo /usr/local/apache/bin/apachectl restart
 ---
 
 **維護者**：warden
-**最後更新**：2026-09-20
+**最後更新**：2026-12-20
 **版本**：2.2
 
 ### 變更紀錄
 
+- **2026-12-20（排程複核，無規則異動）**：依排程任務核對 NICS（國家資通安全研究院）現行公告之 GCB 版本，以 [NICS 官方網站](https://www.nics.nat.gov.tw/)公布之最新資訊為準。
+  - 本工作階段直接連線 `www.nics.nat.gov.tw`、`nics.nat.gov.tw`、`download.nics.nat.gov.tw` 皆 DNS 解析失敗（環境網路政策封鎖，與歷次複核一致，非暫時性問題），改以公開 web search 交叉比對官方文件檔名、版本與發布日期；本次查核未發現任何可作為 Linux/Apache 基準結構化依據的第三方規則包（與 Windows 系列不同，目前查無對應 RHEL 9 / Apache 之第三方 SHA256 校驗來源）。
+  - `TWGCB-01-012`（Red Hat Enterprise Linux 9 政府組態基準說明文件，伺服器）：搜尋結果顯示現行仍為 **v1.2（中華民國114年6月12日 / 1140612）**，與本專案已實作版本一致；未查得 v1.3 或更新版本之公告。
+  - `TWGCB-04-007`（Apache HTTP Server 2.4）：搜尋結果顯示現行仍為 **v1.2（1111226）**，與本專案一致；未查得更新版本。
+  - **結論**：現行 GCB 基準版本未變，本次為單純複核記錄更新，**未修改** `GCB_CHECK/*.sh` 或 `GCB_SET/*.sh` 任何檢測/設定邏輯或規則期望值，僅更新本文件之複核紀錄與最後更新日期。
+  - **分支合併狀態**：同時核對現有未合併分支，開放中的 PR #35（`claude/admiring-keller-o7c7pu`，2026-12-10 複核）相對目前 `main`（`272d01c`）僅領先 1 個 README-only commit、落後 0 個 commit，無衝突，可直接乾淨合併；結論與本次複核一致，建議維護者可擇一合併（本次或 #35）。其餘較舊之複核分支（如 `*-aw1h7i`、`*-sw6cd6`、`*-yb4m20` 等）內容已被後續複核取代，建議後續整理關閉。
 - **2026-09-20（官方版本複核，僅文件修正）**：透過瀏覽器實際載入 [NICS GCB 說明文件清單](https://www.nics.nat.gov.tw/core_business/cybersecurity_defense/GCB/GCB_Documentation/)，核對官方列示版本與文件下載項目。
   - `TWGCB-01-012`（Red Hat Enterprise Linux 9，伺服器）列為 **v1.2_1140612**；`TWGCB-04-007`（Apache HTTP Server 2.4）列為 **v1.2_1111226**，均與專案標示的基準版本一致。官方清單提供 PDF、DOCX 下載連結與 SHA256。
   - 移除本次草稿中與本專案無關的 macOS／Fortinet 敘述；官方清單已列出 Fortinet Fortigate 7 v1.0_1150626，先前紀錄中的「仍為預告項目」不作為現況依據。
