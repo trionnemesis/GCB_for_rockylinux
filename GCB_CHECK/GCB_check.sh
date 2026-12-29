@@ -1,12 +1,15 @@
 #!/bin/bash
 
 # ==============================================================================
-# Red Hat Enterprise Linux 9 政府組態基準 (TWGCB-01-012) v1.2 合規性檢測腳本 v4
+# Red Hat Enterprise Linux 9 政府組態基準 (TWGCB-01-012) v1.2 合規性檢測腳本 v5
 #
 # 作者: warden
-# 日期: 2026-07-17
+# 日期: 2026-12-29
 #
 # 功能更新:
+# 0. v5 修正 check_filesystem 中 5 處檔案系統模組停用檢查的邏輯反轉錯誤
+#    (0001/0002/0003/0031 及 0285~0300 迴圈)：多餘的 "!" 導致 GCB.sh 已正確
+#    停用模組後反而被誤判為 FAIL (issue #37)。
 # 1. 新增日誌匯出功能至 /var/log/
 # 2. 針對 TWGCB-01-012-0063 項目新增檔案數量統計
 # 3. 新增 CLI 統計摘要 (通過/未通過數量與比率)
@@ -126,21 +129,21 @@ check_filesystem() {
     print_header "磁碟與檔案系統 (1/3)"
 
     # TWGCB-01-012-0001: 停用 cramfs 檔案系統
-    if ! modprobe -n -v cramfs | grep -q "install /bin/true" && ! lsmod | grep -q "cramfs"; then
+    if modprobe -n -v cramfs 2>/dev/null | grep -q "install /bin/true" && ! lsmod | grep -q "cramfs"; then
         print_pass "TWGCB-01-012-0001: cramfs 檔案系統已停用。"
     else
         print_fail "TWGCB-01-012-0001: cramfs 檔案系統未停用。應在 /etc/modprobe.d/ 建立設定檔停用。"
     fi
 
     # TWGCB-01-012-0002: 停用 squashfs 檔案系統
-    if ! modprobe -n -v squashfs | grep -q "install /bin/true" && ! lsmod | grep -q "squashfs"; then
+    if modprobe -n -v squashfs 2>/dev/null | grep -q "install /bin/true" && ! lsmod | grep -q "squashfs"; then
         print_pass "TWGCB-01-012-0002: squashfs 檔案系統已停用。"
     else
         print_fail "TWGCB-01-012-0002: squashfs 檔案系統未停用。應在 /etc/modprobe.d/ 建立設定檔停用。"
     fi
 
     # TWGCB-01-012-0003: 停用 udf 檔案系統
-    if ! modprobe -n -v udf | grep -q "install /bin/true" && ! lsmod | grep -q "udf"; then
+    if modprobe -n -v udf 2>/dev/null | grep -q "install /bin/true" && ! lsmod | grep -q "udf"; then
         print_pass "TWGCB-01-012-0003: udf 檔案系統已停用。"
     else
         print_fail "TWGCB-01-012-0003: udf 檔案系統未停用。應在 /etc/modprobe.d/ 建立設定檔停用。"
@@ -197,7 +200,7 @@ check_filesystem() {
     fi
 
     # TWGCB-01-012-0031: 停用 USB 儲存裝置
-    if ! modprobe -n -v usb-storage | grep -q "install /bin/true" && ! lsmod | grep -q "usb_storage"; then
+    if modprobe -n -v usb-storage 2>/dev/null | grep -q "install /bin/true" && ! lsmod | grep -q "usb_storage"; then
         print_pass "TWGCB-01-012-0031: USB 儲存裝置已停用。"
     else
         print_fail "TWGCB-01-012-0031: USB 儲存裝置未停用。應在 /etc/modprobe.d/ 建立設定檔停用。"
@@ -229,7 +232,7 @@ check_filesystem() {
         fs="${FS_GCB_IDS[$id]}"
         # lsmod 模組名稱會以底線取代連字號，這裡同步轉換以正確比對
         lsmod_name="${fs//-/_}"
-        if ! modprobe -n -v "$fs" 2>/dev/null | grep -q "install /bin/true" && ! lsmod | awk '{print $1}' | grep -qw "$lsmod_name"; then
+        if modprobe -n -v "$fs" 2>/dev/null | grep -q "install /bin/true" && ! lsmod | awk '{print $1}' | grep -qw "$lsmod_name"; then
             print_pass "TWGCB-01-012-${id}: ${fs} 檔案系統已停用。"
         else
             print_fail "TWGCB-01-012-${id}: ${fs} 檔案系統未停用。應在 /etc/modprobe.d/ 建立設定檔停用。"
