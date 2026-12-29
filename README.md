@@ -346,11 +346,16 @@ sudo /usr/local/apache/bin/apachectl restart
 ---
 
 **維護者**：warden
-**最後更新**：2026-09-20
-**版本**：2.2
+**最後更新**：2026-12-29
+**版本**：2.3
 
 ### 變更紀錄
 
+- **v2.3 (2026-12-29)**：修正 `GCB_check.sh` 檔案系統模組停用檢查的判斷式邏輯反轉問題（issue #37），並完成排程複核。
+  - **問題**：`check_filesystem` 中 `TWGCB-01-012-0001/0002/0003/0031` 與 `0285~0300` 迴圈共 5 處，皆誤寫為 `if ! modprobe -n -v <module> | grep -q "install /bin/true" && ...`。多了一個 `!`，導致邏輯恰好反轉：當 `GCB_SET/GCB.sh` 已正確於 `/etc/modprobe.d/` 寫入 `install <module> /bin/true` 停用模組後，`modprobe -n -v` 會印出該行、`grep -q` 成功（回傳 0），但前面多餘的 `!` 把它取反為假，導致整個 `&&` 條件短路為假而誤判 `print_fail`；反之若模組**未**停用，`grep` 找不到字串、`!` 取反為真，条件反而可能誤判為 `print_pass`（視 `lsmod` 結果而定）。此與 issue #37 回報「執行 `GCB.sh` 後，`GCB_check.sh` 中所有檔案系統相關設定全部變成 FAIL」之現象與其附上的程式碼片段完全吻合。
+  - **修正**：移除誤加的 `!`，改為 `if modprobe -n -v <module> 2>/dev/null | grep -q "install /bin/true" && ! lsmod | grep -q <module>; then`（即「已設定停用」且「目前未載入」才判定 PASS），並統一加上 `2>/dev/null` 抑制既有模組不存在時的錯誤輸出。影響範圍：`TWGCB-01-012-0001`（cramfs）、`0002`（squashfs）、`0003`（udf）、`0031`（usb-storage），以及 `0285~0300` 迴圈所涵蓋之 `freevxfs`、`hfs`、`hfsplus`、`jffs2`、`afs`、`ceph`、`cifs`、`exfat`、`ext`、`fat`、`fscache`、`fuse`、`gfs2`、`nfs_common`、`nfsd`、`smbfs_common`，共 19 項規則判定邏輯。未變更任何規則之期望值（仍要求模組停用），僅修正判斷式本身的邏輯錯誤。
+  - **基準版本複核**：依排程任務要求，以 [NICS 國家資通安全研究院](https://www.nics.nat.gov.tw/) 網站公布之最新資訊為準核對。本工作階段直接連線 `www.nics.nat.gov.tw`、`nics.nat.gov.tw`、`download.nics.nat.gov.tw` 皆 DNS 解析失敗（環境網路政策封鎖，與歷次複核結論一致，非暫時性問題），改以公開 web search 交叉比對官方文件檔名、版本與發布資訊。本次搜尋未取得 `TWGCB-01-012`（RHEL 9）或 `TWGCB-04-007`（Apache 2.4）之新版公告，現行版本仍為 `v1.2`／`v1.2`，與本專案已實作版本一致，故**不**調整任何規則期望值。
+  - **分支合併狀態**：本分支基於最新 `main`（`272d01c0`）建立，含實質程式碼修正，與既有三個純文件複核分支 **PR #35**、**PR #36**、**PR #38**（三者對目前 `main` 均可各自乾淨合併，但三者皆修改 README 同一段落，彼此合併會衝突）不同範疇；建議維護者優先合併本 PR（含真實缺陷修正），再將 #35、#36、#38 之複核結論視為已被本次異動涵蓋而關閉，避免重複分支持續累積。
 - **2026-09-20（官方版本複核，僅文件修正）**：透過瀏覽器實際載入 [NICS GCB 說明文件清單](https://www.nics.nat.gov.tw/core_business/cybersecurity_defense/GCB/GCB_Documentation/)，核對官方列示版本與文件下載項目。
   - `TWGCB-01-012`（Red Hat Enterprise Linux 9，伺服器）列為 **v1.2_1140612**；`TWGCB-04-007`（Apache HTTP Server 2.4）列為 **v1.2_1111226**，均與專案標示的基準版本一致。官方清單提供 PDF、DOCX 下載連結與 SHA256。
   - 移除本次草稿中與本專案無關的 macOS／Fortinet 敘述；官方清單已列出 Fortinet Fortigate 7 v1.0_1150626，先前紀錄中的「仍為預告項目」不作為現況依據。
